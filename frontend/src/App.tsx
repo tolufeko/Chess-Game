@@ -1,122 +1,71 @@
-import { useState } from 'react'
-import heroImg from './assets/hero.png'
-import reactLogo from './assets/react.svg'
-import viteLogo from './assets/vite.svg'
-import './App.css'
+import { useState } from 'react';
+import { ChessBoard } from './components/ChessBoard';
+import { applyMove, initialBoard, toSquareName } from './chess/types';
+import type { Board, Color, Coord, Move } from './chess/types';
+import './App.css';
 
 function App() {
-  const [count, setCount] = useState(0)
+  const [board, setBoard] = useState<Board>(initialBoard);
+  const [turn, setTurn] = useState<Color>('w');
+  const [selected, setSelected] = useState<Coord | null>(null);
+  const [history, setHistory] = useState<Move[]>([]);
+
+  function handleSquareClick(coord: Coord) {
+    const clicked = board[coord.row][coord.col];
+
+    // Clicking one of your own pieces (re)selects it
+    if (clicked?.color === turn) {
+      setSelected(coord);
+      return;
+    }
+
+    // Nothing selected and clicked an empty/enemy square: ignore
+    if (!selected) return;
+
+    const move: Move = { from: selected, to: coord };
+    // TODO: validate here — e.g. `await postMove(move)` from ./api and only apply if legal
+    setBoard((b) => applyMove(b, move));
+    setHistory((h) => [...h, move]);
+    setTurn((t) => (t === 'w' ? 'b' : 'w'));
+    setSelected(null);
+  }
+
+  function reset() {
+    setBoard(initialBoard());
+    setTurn('w');
+    setSelected(null);
+    setHistory([]);
+  }
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button
-          type="button"
-          className="counter"
-          onClick={() => setCount((count) => count + 1)}
-        >
-          Count is {count}
-        </button>
-      </section>
+    <div className="app">
+      <div>
+        <h1>Chess</h1>
+        <p>{turn === 'w' ? 'White' : 'Black'} to move</p>
+        <ChessBoard
+          board={board}
+          selected={selected}
+          lastMove={history.at(-1) ?? null}
+          onSquareClick={handleSquareClick}
+        />
+        <button className="reset" onClick={reset}>New game</button>
+      </div>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
-        </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg
-                  className="button-icon"
-                  role="presentation"
-                  aria-hidden="true"
-                >
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
-
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
-  )
+      <aside className="moves">
+        <h2>Moves</h2>
+        <ol>
+          {history.map((m, i) =>
+            i % 2 === 0 ? (
+              <li key={i}>
+                {toSquareName(m.from)}–{toSquareName(m.to)}
+                {history[i + 1] && `  ${toSquareName(history[i + 1].from)}–${toSquareName(history[i + 1].to)}`}
+              </li>
+            ) : null
+          )}
+        </ol>
+      </aside>
+    </div>
+  );
 }
 
-export default App
+export default App;
